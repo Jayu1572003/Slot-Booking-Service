@@ -1,0 +1,57 @@
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+enum Role {
+  USER
+  PROVIDER
+}
+
+enum BookingStatus {
+  ACTIVE
+  CANCELLED
+}
+
+model User {
+  id        String    @id @default(uuid())
+  name      String
+  email     String    @unique
+  password  String
+  role      Role      @default(USER)
+  timezone  String    @default("UTC")
+  createdAt DateTime  @default(now())
+  slots     Slot[]    @relation("ProviderSlots")
+  bookings  Booking[] @relation("UserBookings")
+}
+
+model Slot {
+  id         String    @id @default(uuid())
+  providerId String
+  provider   User      @relation("ProviderSlots", fields: [providerId], references: [id], onDelete: Cascade)
+  startTime  DateTime
+  endTime    DateTime
+  isBooked   Boolean   @default(false)
+  createdAt  DateTime  @default(now())
+  bookings   Booking[] @relation("SlotBookings")
+
+  @@index([startTime, isBooked])
+  @@index([providerId])
+}
+
+model Booking {
+  id        String        @id @default(uuid())
+  slotId    String
+  slot      Slot          @relation("SlotBookings", fields: [slotId], references: [id], onDelete: Cascade)
+  userId    String
+  user      User          @relation("UserBookings", fields: [userId], references: [id], onDelete: Cascade)
+  status    BookingStatus @default(ACTIVE)
+  createdAt DateTime      @default(now())
+
+  @@index([slotId])
+  @@index([userId])
+}
